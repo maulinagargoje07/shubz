@@ -148,6 +148,7 @@ export default async function SubscribersPage({
           name={row.fullName}
           granted={row.access.granted}
           action={row.access.action}
+          renewalDue={row.access.renewalDue}
           updatedBy={row.access.updatedBy}
           updatedLabel={row.access.updatedAt ? formatIST(row.access.updatedAt, "d MMM, h:mm a") : null}
           canEdit={canTick}

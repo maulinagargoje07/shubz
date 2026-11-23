@@ -50,9 +50,22 @@ export type AccessState = {
   granted: boolean
   /** Whether they are paid up right now. */
   shouldHave: boolean
+  /**
+   * Access was given, then AutoPay charged a renewal after that tick: access
+   * on TradingView runs per paid period, so it has to be given again (the
+   * tick reads as off and action is "grant"). Missing from older services.
+   */
+  renewalDue?: boolean
   action: AccessAction
   updatedAt: string | null
   updatedBy: string | null
+}
+
+/** What the "To do" column says for a row's access. */
+export function accessTodoLabel(access: Pick<AccessState, "action" | "renewalDue">): string | null {
+  if (access.action === "grant") return access.renewalDue ? "Renewal: give access again" : "Needs access"
+  if (access.action === "remove") return "Needs removal"
+  return null
 }
 
 /** A plan the checkout sells, as the payments service reports it. */
@@ -259,7 +272,14 @@ export type IndicatorOverview = {
     withCoupon?: number
     withCouponThisMonth?: number
   }
-  access: { entitled: number; granted: number; needsAccess: number; needsRemoval: number }
+  access: {
+    entitled: number
+    granted: number
+    needsAccess: number
+    /** Of needsAccess: AutoPay renewals since access was last given. Missing from older services. */
+    needsRenewal?: number
+    needsRemoval: number
+  }
   revenue: {
     /** Start of this month in India. */
     monthStart: string | null

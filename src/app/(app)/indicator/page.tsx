@@ -147,7 +147,17 @@ export default async function IndicatorOverviewPage({
       id: "paid",
       header: "Paid",
       priority: "secondary",
-      cell: (row) => <When iso={row.lastPaymentAt ?? row.firstSeenAt} pattern="d MMM, h:mm a" />,
+      cell: (row) =>
+        row.access.renewalDue ? (
+          // AutoPay renewed after access was given: TradingView access runs
+          // per paid period, so it has to be given again.
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <StatusPill tone="pending">AutoPay renewal</StatusPill>
+            <When iso={row.lastPaymentAt ?? row.firstSeenAt} pattern="d MMM, h:mm a" />
+          </span>
+        ) : (
+          <When iso={row.lastPaymentAt ?? row.firstSeenAt} pattern="d MMM, h:mm a" />
+        ),
     },
     {
       id: "actions",
@@ -258,6 +268,7 @@ export default async function IndicatorOverviewPage({
           plan: p.plan ? planName(p.plan) : null,
           renewal: (p.purchaseNumber ?? 1) > 1,
         }))}
+        accessHref={link("/indicator/customers", { access: "grant" })}
       />
 
       {dash ? (
@@ -434,7 +445,13 @@ export default async function IndicatorOverviewPage({
             value={data.access.needsAccess}
             tone={data.access.needsAccess > 0 ? "overdue" : undefined}
             icon={<UserCheck className="size-4" />}
-            hint={data.access.needsAccess > 0 ? "Paid, waiting for access" : "Everyone who paid has access"}
+            hint={
+              data.access.needsAccess === 0
+                ? "Everyone who paid has access"
+                : (data.access.needsRenewal ?? 0) > 0
+                  ? `Paid, waiting for access · ${plural(data.access.needsRenewal ?? 0, "AutoPay renewal")} to give again`
+                  : "Paid, waiting for access"
+            }
             href={link("/indicator/customers", { access: "grant" })}
           />
           <StatTile
@@ -470,6 +487,7 @@ export default async function IndicatorOverviewPage({
           </SectionHeading>
           <p className="-mt-1.5 mb-3 text-sm text-muted-foreground">
             Add each username to the indicator on TradingView, then tick <strong className="text-foreground">Access given</strong>.
+            AutoPay renewals come back here too: give them access again for the new period, then tick once more.
           </p>
         </div>
         {data.latest.needsAccess.length === 0 ? (
@@ -731,6 +749,7 @@ function Toggle({ row, canEdit }: { row: Customer; canEdit: boolean }) {
       name={row.fullName}
       granted={row.access.granted}
       action={row.access.action}
+      renewalDue={row.access.renewalDue}
       updatedBy={row.access.updatedBy}
       updatedLabel={row.access.updatedAt ? formatIST(row.access.updatedAt, "d MMM, h:mm a") : null}
       canEdit={canEdit}

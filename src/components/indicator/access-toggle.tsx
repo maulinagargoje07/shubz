@@ -17,12 +17,16 @@ import { updateTradingViewAccess } from "@/server/indicator/actions"
  * ticks this. The tick shows straight away and is saved in the background; if
  * the save fails it springs back and says why. When a subscriber stops paying,
  * the row asks for the tick to come off again once access has been removed.
+ * When AutoPay renews, access on TradingView has to be given again for the
+ * new period, so the tick reads as off ("Renewal: give again") until it is
+ * ticked again.
  */
 export function AccessToggle({
   subscriptionId,
   name,
   granted,
   action,
+  renewalDue = false,
   updatedBy,
   updatedLabel,
   canEdit,
@@ -33,6 +37,8 @@ export function AccessToggle({
   name: string
   granted: boolean
   action: AccessAction
+  /** AutoPay renewed after access was last given: give it again on TradingView, then tick. */
+  renewalDue?: boolean
   updatedBy: string | null
   /** When it was last ticked or unticked, already formatted on the server. */
   updatedLabel: string | null
@@ -75,18 +81,26 @@ export function AccessToggle({
       return
     }
     toast.success(
-      next ? `Marked: ${name} has TradingView access` : `Marked: ${name}'s TradingView access removed`
+      next
+        ? renewalDue
+          ? `Marked: ${name} has TradingView access for the renewed period`
+          : `Marked: ${name} has TradingView access`
+        : `Marked: ${name}'s TradingView access removed`
     )
     router.refresh()
   }
 
-  const who = checked && updatedBy ? `Ticked by ${updatedBy}${updatedLabel ? ` · ${updatedLabel}` : ""}` : undefined
+  const who = checked && updatedBy
+    ? `Ticked by ${updatedBy}${updatedLabel ? ` · ${updatedLabel}` : ""}`
+    : renewalDue && updatedLabel
+      ? `AutoPay renewed after access was given on ${updatedLabel}: give access again on TradingView, then tick`
+      : undefined
 
   if (!canEdit) {
     return (
       <div className={cn("flex flex-wrap items-center gap-1.5", compact ? "justify-start" : "justify-end")} title={who}>
         <StatusPill tone={checked ? "paid" : "muted"}>{checked ? "Access given" : "No access"}</StatusPill>
-        {shownAction ? <ActionPill action={shownAction} /> : null}
+        {shownAction ? <ActionPill action={shownAction} renewal={renewalDue} /> : null}
       </div>
     )
   }
@@ -119,7 +133,7 @@ export function AccessToggle({
           >
             {checked ? <Check className="size-2.5" strokeWidth={3.5} /> : null}
           </span>
-          {saving ? "Saving…" : checked ? "Yes" : "No"}
+          {saving ? "Saving…" : checked ? "Yes" : renewalDue ? "Renew" : "No"}
         </label>
         <TradingViewLink name={name} compact />
       </span>
@@ -129,7 +143,7 @@ export function AccessToggle({
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex flex-wrap items-center justify-end gap-1.5">
-        {shownAction ? <ActionPill action={shownAction} /> : null}
+        {shownAction ? <ActionPill action={shownAction} renewal={renewalDue} /> : null}
         <TradingViewLink name={name} />
         <label
           className={cn(
@@ -163,6 +177,8 @@ export function AccessToggle({
           by {updatedBy}
           {updatedLabel ? ` · ${updatedLabel}` : ""}
         </p>
+      ) : !checked && renewalDue && updatedLabel && !saving ? (
+        <p className="text-[0.6875rem] text-muted-foreground">AutoPay renewed · last given {updatedLabel}</p>
       ) : null}
     </div>
   )
@@ -191,9 +207,9 @@ function TradingViewLink({ name, compact = false }: { name: string; compact?: bo
   )
 }
 
-function ActionPill({ action }: { action: Exclude<AccessAction, null> }) {
+function ActionPill({ action, renewal = false }: { action: Exclude<AccessAction, null>; renewal?: boolean }) {
   return action === "grant" ? (
-    <StatusPill tone="pending">Needs access</StatusPill>
+    <StatusPill tone="pending">{renewal ? "Renewal: give again" : "Needs access"}</StatusPill>
   ) : (
     <StatusPill tone="overdue">Needs removal</StatusPill>
   )

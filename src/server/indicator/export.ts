@@ -36,8 +36,14 @@ type Column<Row> = {
 }
 
 const yesNo = (value: boolean | null | undefined) => (value ? "Yes" : "No")
-const todo = (action: "grant" | "remove" | null) =>
-  action === "grant" ? "Give access" : action === "remove" ? "Remove access" : ""
+const todo = (access: { action: "grant" | "remove" | null; renewalDue?: boolean }) =>
+  access.action === "grant"
+    ? access.renewalDue
+      ? "Give access again (renewal)"
+      : "Give access"
+    : access.action === "remove"
+      ? "Remove access"
+      : ""
 
 const contactColumn = <Row extends { contactNumber: string }>(): Column<Row> => ({
   header: "Contact number",
@@ -57,7 +63,7 @@ const SUBSCRIBER_COLUMNS: Column<Subscriber>[] = [
   { header: "Plan price (₹)", width: 13, type: "money", value: (r) => r.plan?.amountPaise ?? null },
   { header: "Coupon", width: 14, value: (r) => r.coupon?.code ?? null },
   { header: "TradingView access given", width: 14, value: (r) => yesNo(r.access.granted) },
-  { header: "To do on TradingView", width: 18, value: (r) => todo(r.access.action) },
+  { header: "To do on TradingView", width: 18, value: (r) => todo(r.access) },
   { header: "Access ticked by", width: 18, value: (r) => r.access.updatedBy },
   { header: "Access ticked at", width: 18, type: "datetime", value: (r) => r.access.updatedAt },
   { header: "Payments", width: 10, type: "integer", value: (r) => r.paymentCount },
@@ -128,7 +134,7 @@ const CUSTOMER_COLUMNS: Column<Customer>[] = [
   { header: "Times repurchased", width: 16, type: "integer", value: (r) => r.timesRepurchased },
   { header: "AutoPay status", width: 16, value: (r) => subscriptionStatusLabel(r.subscriptionStatus) },
   { header: "TradingView access given", width: 14, value: (r) => yesNo(r.access.granted) },
-  { header: "To do on TradingView", width: 18, value: (r) => todo(r.access.action) },
+  { header: "To do on TradingView", width: 18, value: (r) => todo(r.access) },
   { header: "Access ticked by", width: 18, value: (r) => r.access.updatedBy },
   { header: "Access ticked at", width: 18, type: "datetime", value: (r) => r.access.updatedAt },
   { header: "Subscriptions", width: 12, type: "integer", value: (r) => r.subscriptionCount },

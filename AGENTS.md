@@ -48,7 +48,12 @@ that service's admin API, from the server only:
   start); each code has its own switch too. Changing coupons needs
   `MANAGE_COUPONS`, which admins don't get by default.
 - The other write is the TradingView access tick
-  (`server/indicator/actions.ts`). The payments service stores it, on every
+  (`server/indicator/actions.ts`). Since 23 Nov 2026 a tick only covers the
+  payments made before it: TradingView access is given per paid period, so
+  when AutoPay renews, the service returns the customer as not ticked with
+  `access.renewalDue` and `action: "grant"` (counted in `needsRenewal`), the
+  dashboard marks them "AutoPay renewal" and the toggle says "Renewal: give
+  again"; ticking again renews the tick. The payments service stores it, on every
   subscription of that customer at once (access belongs to a TradingView
   username, not a subscription); this app writes the audit row after that
   service confirms the change. The Customers page and the dashboard's to-do

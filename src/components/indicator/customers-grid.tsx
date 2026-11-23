@@ -12,7 +12,7 @@ import { Grid, type GridColumn } from "@/components/grid/grid"
 import { AccessToggle } from "@/components/indicator/access-toggle"
 import { AccessStatus, SubscriptionStatus, TradingViewCell } from "@/components/indicator/cells"
 import { formatIST, todayIST } from "@/lib/fy"
-import { expiryStatusLabel, planLabel, subscriptionStatusLabel, type Customer } from "@/lib/indicator"
+import { accessTodoLabel, expiryStatusLabel, planLabel, subscriptionStatusLabel, type Customer } from "@/lib/indicator"
 import { formatPhone, whatsappHref } from "@/lib/phone-format"
 
 export function CustomersGrid({
@@ -57,6 +57,7 @@ export function CustomersGrid({
           name={r.fullName}
           granted={r.access.granted}
           action={r.access.action}
+          renewalDue={r.access.renewalDue}
           updatedBy={r.access.updatedBy}
           updatedLabel={r.access.updatedAt ? formatIST(r.access.updatedAt, "d MMM, h:mm a") : null}
           canEdit={canTick}
@@ -115,7 +116,7 @@ export function CustomersGrid({
     {
       id: "todo",
       header: "To do",
-      value: (r) => (r.access.action === "grant" ? "Needs access" : r.access.action === "remove" ? "Needs removal" : null),
+      value: (r) => accessTodoLabel(r.access),
     },
   ]
 
