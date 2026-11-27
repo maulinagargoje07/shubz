@@ -50,6 +50,15 @@ and ADMIN; permissions `VIEW_INDICATOR`, `MANAGE_TRADINGVIEW_ACCESS`,
   Live and are registered.
 - **Still to do in the UI (owner):** set "Valid until 2026-11-20" on both
   codes if it isn't already — the service's seed doesn't rewrite existing codes.
+- **Black Friday offer (27 Nov 2026):** the payments service seeds
+  BLACKFRIDAY20 (20% off 1 month) and BLACKFRIDAY30 (30% off 3 months),
+  label "Black Friday offer", valid 8:00 pm 27 Nov to 8:00 pm 28 Nov IST, on
+  its first start after that commit is deployed. Nothing changed in this app:
+  codes sharing a label already get one card with one switch, and the four
+  Razorpay offers registered for Diwali cover these codes (offers match on
+  plan + discount, not code). Mind that the coupon dialog's "Valid from /
+  until" are dates only: saving an edit of these codes here would reset the
+  8 pm times to midnight, so edit them only to switch, not to re-date.
 - After 20 Nov 2026: switch the offer off here (the website's page and pop-up
   follow by themselves), then the website's footer link and pop-up mount can
   be removed.
